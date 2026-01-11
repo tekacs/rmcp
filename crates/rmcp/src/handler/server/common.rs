@@ -5,7 +5,12 @@ use std::{any::TypeId, collections::HashMap, sync::Arc};
 use schemars::JsonSchema;
 
 use crate::{
-    RoleServer, model::JsonObject, schemars::generate::SchemaSettings, service::RequestContext,
+    RoleServer,
+    model::JsonObject,
+    schema::{SchemaDialect, mark_schema_generated, schema_dialect},
+    schema_transform::StripUintFormats,
+    schemars::generate::SchemaSettings,
+    service::RequestContext,
 };
 
 /// Generates a JSON schema for a type
@@ -21,10 +26,23 @@ pub fn schema_for_type<T: JsonSchema + std::any::Any>() -> Arc<JsonObject> {
         {
             x.clone()
         } else {
+            mark_schema_generated();
+
             // explicitly to align json schema version to official specifications.
             // refer to https://github.com/modelcontextprotocol/modelcontextprotocol/pull/655 for details.
-            let mut settings = SchemaSettings::draft2020_12();
-            settings.transforms = vec![Box::new(schemars::transform::AddNullable::default())];
+            let settings = match schema_dialect() {
+                SchemaDialect::Draft2020_12 => {
+                    let mut s = SchemaSettings::draft2020_12();
+                    s.transforms = vec![Box::new(schemars::transform::AddNullable::default())];
+                    s
+                }
+                SchemaDialect::Draft07 => {
+                    let mut s = SchemaSettings::draft07();
+                    s.transforms = vec![Box::new(StripUintFormats::default())];
+                    s
+                },
+            };
+
             let generator = settings.into_generator();
             let schema = generator.into_root_schema_for::<T>();
             let object = serde_json::to_value(schema).expect("failed to serialize schema");

@@ -152,6 +152,9 @@ pub use handler::server::ServerHandler;
 #[cfg(feature = "server")]
 #[cfg_attr(docsrs, doc(cfg(feature = "server")))]
 pub use handler::server::wrapper::Json;
+#[cfg(feature = "server")]
+#[cfg_attr(docsrs, doc(cfg(feature = "server")))]
+pub use schema::{SchemaDialect, schema_dialect, set_schema_dialect};
 #[cfg(any(feature = "client", feature = "server"))]
 #[cfg_attr(docsrs, doc(cfg(any(feature = "client", feature = "server"))))]
 pub use service::{Peer, Service, ServiceError, ServiceExt};
@@ -163,6 +166,10 @@ pub use service::{RoleClient, serve_client};
 pub use service::{RoleServer, serve_server};
 
 pub mod handler;
+#[cfg(feature = "server")]
+pub mod schema;
+#[cfg(feature = "server")]
+mod schema_transform;
 pub mod task_manager;
 pub mod transport;
 
